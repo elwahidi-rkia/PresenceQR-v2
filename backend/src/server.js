@@ -3,7 +3,7 @@ import cors from "cors";
 import dotenv from "dotenv";
 import healthRoutes from "./routes/health.routes.js";
 import brancherAuth from "./auth/auth.setup.js";
-
+import adminRoutes from "./interfaces/admin/admin.routes.js";
 
 dotenv.config();
 
@@ -15,7 +15,7 @@ brancherAuth(app); // ajoute le login (et la lecture du JSON)
 
 // Enregistrement des routes
 app.use("/api/health", healthRoutes);
-
+app.use("/api/admin", adminRoutes);
 // Démarrage du serveur
 app.listen(PORT, () => {
   console.log(`Serveur démarré sur http://localhost:${PORT}`);
