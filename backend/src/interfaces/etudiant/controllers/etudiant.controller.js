@@ -126,7 +126,8 @@ export async function tableauDeBord(req, res, next) {
                   to_char(s.date_heure_debut, 'DD/MM · HH24:MI') AS quand,
                   p.statut AS statut_presence,
                   p.date_heure_pointage AS heure_pointage,
-                  j.statut AS statut_justification
+                  j.statut AS statut_justification,
+                  (s.statut = 'ouverte' AND NOW() < s.date_heure_fin + make_interval(mins => s.delai_grace_minutes)) AS en_cours
            FROM seances s
            JOIN modules m ON m.id_module = s.id_module
            LEFT JOIN presences p
@@ -171,9 +172,7 @@ export async function tableauDeBord(req, res, next) {
       evolution: evolutionRes.rows,
       recentes: recentesRes.rows.map((r) => ({
         ...r,
-        etat:
-          r.statut_presence ??
-          (r.statut_seance === "ouverte" ? "en_cours" : "absent"),
+        etat: r.statut_presence ?? (r.en_cours ? "en_cours" : "absent"),
       })),
     });
   } catch (e) {
@@ -232,7 +231,7 @@ export async function detailSeancePointage(req, res, next) {
     if (!s || s.statut === "brouillon") {
       return res.status(404).json({ message: "Séance introuvable." });
     }
-    if (String(s.id_groupe) !== String(idGroupe)) {
+    if (!idGroupe || String(s.id_groupe) !== String(idGroupe)) {
       return res.status(403).json({
         message: "Cette séance ne correspond pas à votre groupe.",
       });
@@ -345,7 +344,8 @@ export async function verifierCodeCourt(req, res, next) {
        JOIN utilisateurs u ON u.id_utilisateur = s.id_enseignant
        LEFT JOIN presences p
          ON p.id_session = s.id_session AND p.id_etudiant = $2
-       WHERE ss.code_court_hash = $1`,
+       WHERE ss.code_court_hash = $1
+         AND ss.date_expiration > NOW()`,
       [hashCode, idEtudiant],
     );
 
@@ -355,7 +355,7 @@ export async function verifierCodeCourt(req, res, next) {
         message: "Code de séance invalide ou expiré.",
       });
     }
-    if (String(s.id_groupe) !== String(idGroupe)) {
+    if (!idGroupe || String(s.id_groupe) !== String(idGroupe)) {
       return res.status(403).json({
         message: "Cette séance ne correspond pas à votre groupe.",
       });
@@ -497,6 +497,7 @@ export async function pointer(req, res, next) {
          JOIN seances s ON s.id_session = ss.id_session
          JOIN modules m ON m.id_module = s.id_module
          WHERE ss.code_court_hash = $1
+           AND ss.date_expiration > CURRENT_TIMESTAMP
          FOR SHARE OF s`,
         [hashCode],
       );
@@ -512,7 +513,7 @@ export async function pointer(req, res, next) {
       });
     }
 
-    if (String(seance.id_groupe) !== String(idGroupe)) {
+    if (!idGroupe || String(seance.id_groupe) !== String(idGroupe)) {
       await client.query("ROLLBACK");
       return res.status(403).json({
         message: "Vous ne pouvez pointer que pour les séances de votre groupe.",
@@ -905,7 +906,7 @@ export async function deposerJustification(req, res, next) {
     if (!s || s.statut === "brouillon") {
       return res.status(404).json({ message: "Séance introuvable." });
     }
-    if (String(s.id_groupe) !== String(idGroupe)) {
+    if (!idGroupe || String(s.id_groupe) !== String(idGroupe)) {
       return res.status(403).json({
         message: "Vous ne pouvez justifier qu’une absence de votre groupe.",
       });

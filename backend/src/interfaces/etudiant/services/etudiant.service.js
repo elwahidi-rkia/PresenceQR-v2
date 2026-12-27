@@ -35,7 +35,8 @@ export function normaliserCodeCourt(code) {
  * Valide un identifiant numérique strictement positif.
  */
 export function validerIdPositif(valeur) {
-  const texte = String(valeur ?? "").trim();
+  if (typeof valeur !== "string" && typeof valeur !== "number") return null;
+  const texte = String(valeur).trim();
   if (!/^\d{1,15}$/.test(texte)) return null;
   const num = Number(texte);
   return Number.isSafeInteger(num) && num > 0 ? num : null;

@@ -34,9 +34,6 @@ onMounted(async () => {
               <span>Groupe</span>{{ p.groupe ? `${p.groupe.nom} (${p.groupe.code})` : '—' }}
             </div>
             <div class="info"><span>Créé le</span>{{ formaterDate(p.dateCreation) }}</div>
-            <RouterLink class="lien-securite" to="/mot-de-passe?retour=/etudiant/profil">
-              Changer mon mot de passe
-            </RouterLink>
           </div>
         </section>
         <section class="bloc">

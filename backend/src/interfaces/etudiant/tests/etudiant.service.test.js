@@ -46,6 +46,8 @@ describe("Service étudiant — logique métier et sécurité", () => {
     assert.equal(validerIdPositif("0"), null);
     assert.equal(validerIdPositif("-5"), null);
     assert.equal(validerIdPositif("12abc"), null);
+    assert.equal(validerIdPositif([42]), null);
+    assert.equal(validerIdPositif({ id: 42 }), null);
   });
 
   it("calculerStatutPresence distingue présent / retard aux bornes exactes (P1-F14 / L06)", () => {

@@ -11,6 +11,8 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+app.disable("x-powered-by");
+
 app.use(
   cors({
     origin: process.env.URL_APP || "http://localhost:5173",
@@ -26,6 +28,12 @@ app.use("/api/etudiant", etudiantRoutes);
 
 // Gestionnaire d'erreurs global (ne renvoie jamais de trace technique en clair)
 app.use((err, _req, res, _next) => {
+  if (err?.type === "entity.parse.failed") {
+    return res.status(400).json({ message: "JSON invalide." });
+  }
+  if (err?.type === "entity.too.large") {
+    return res.status(413).json({ message: "Requête trop volumineuse." });
+  }
   console.error(err);
   res.status(500).json({ message: "Erreur interne du serveur." });
 });
