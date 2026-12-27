@@ -21,7 +21,6 @@ const liens = {
   Justifications: '/etudiant/justifications',
   'Mon profil': '/etudiant/profil',
 }
-
 const menu = [
   ['bord', 'Tableau de bord'],
   ['scan', 'Pointer une séance'],
@@ -37,20 +36,18 @@ function lireLues() {
     return []
   }
 }
-
 function marquer(ids) {
   lues.value = [...new Set([...lues.value, ...ids])]
   try {
     localStorage.setItem('etudiant-notifications-lues', JSON.stringify(lues.value))
   } catch {
-    // stockage indisponible : état conservé en mémoire
+    // stockage indisponible : l'état reste en mémoire
   }
 }
 
 const nonLues = computed(() =>
   seancesOuvertes.value.filter((s) => !s.statut_presence && !lues.value.includes(s.id)),
 )
-
 const nom = computed(() => profil.value?.nom ?? '')
 const groupeNom = computed(() => profil.value?.groupe?.nom ?? '')
 const initiales = computed(() =>
@@ -62,7 +59,6 @@ const initiales = computed(() =>
     .slice(0, 2)
     .toUpperCase(),
 )
-
 const aujourdhui = new Date().toLocaleDateString('fr-FR', {
   weekday: 'long',
   day: 'numeric',
@@ -73,17 +69,12 @@ function aller(texte) {
   menuOuvert.value = false
   router.push(liens[texte])
 }
-
 async function actualiser() {
   const r = await fetch('/api/etudiant/tableau-de-bord', { credentials: 'include' }).catch(
     () => null,
   )
-  if (r?.ok) {
-    const data = await r.json()
-    seancesOuvertes.value = data.seancesOuvertes ?? []
-  }
+  if (r?.ok) seancesOuvertes.value = (await r.json()).seancesOuvertes ?? []
 }
-
 const fermerAvecEchap = (e) => {
   if (e.key === 'Escape') menuOuvert.value = false
 }
@@ -95,12 +86,10 @@ onMounted(async () => {
   await actualiser()
   minuterie = setInterval(actualiser, 30000)
 })
-
 onUnmounted(() => {
   window.removeEventListener('keydown', fermerAvecEchap)
   clearInterval(minuterie)
 })
-
 async function deconnexion() {
   await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' })
   router.push('/login')
@@ -110,37 +99,26 @@ async function deconnexion() {
 <template>
   <div class="etudiant">
     <div v-if="menuOuvert" class="voile" @click="menuOuvert = false"></div>
-    <aside id="navigation-etudiant" :class="{ ouvert: menuOuvert }">
+    <aside id="navigation" :class="{ ouvert: menuOuvert }">
       <div class="titre-nav">
         <strong>Navigation</strong>
         <button aria-label="Fermer le menu" @click="menuOuvert = false">✕</button>
       </div>
       <p class="logo">
-        <span><svg viewBox="0 0 24 24"><path :d="i.qr" /></svg></span>
-        Présence<b>QR</b>
+        <span><svg viewBox="0 0 24 24"><path :d="i.qr" /></svg></span>Présence<b>QR</b>
       </p>
-      <div class="espace">
-        <small>ESPACE ÉTUDIANT</small>
-        <strong>{{ groupeNom || 'Mon groupe' }}</strong>
-      </div>
-      <nav aria-label="Menu étudiant">
+      <div class="espace"><small>ESPACE ÉTUDIANT</small><strong>{{ groupeNom }}</strong></div>
+      <nav>
         <button
           v-for="[icone, texte] in menu"
           :key="texte"
           :class="{ actif: texte === titre }"
-          :aria-current="texte === titre ? 'page' : undefined"
           @click="aller(texte)"
         >
           <svg viewBox="0 0 24 24"><path :d="i[icone]" /></svg>{{ texte }}
         </button>
       </nav>
-      <div class="moi">
-        <span class="avatar">{{ initiales || 'ET' }}</span>
-        <div class="moi-texte">
-          <strong>{{ nom || 'Étudiant' }}</strong>
-          <small>{{ profil?.groupe?.code || 'Compte étudiant' }}</small>
-        </div>
-      </div>
+      <div class="moi"><span class="avatar">{{ initiales }}</span>{{ nom }}</div>
       <button class="sortie" @click="deconnexion">
         <svg viewBox="0 0 24 24"><path :d="i.sortie" /></svg>Déconnexion
       </button>
@@ -151,7 +129,7 @@ async function deconnexion() {
         <button
           class="burger"
           aria-label="Ouvrir le menu"
-          aria-controls="navigation-etudiant"
+          aria-controls="navigation"
           :aria-expanded="menuOuvert"
           @click="menuOuvert = true"
         >
@@ -167,20 +145,16 @@ async function deconnexion() {
           <svg viewBox="0 0 24 24"><path :d="i.cloche" /></svg>
           <span v-if="nonLues.length" class="pastille-notif"></span>
         </button>
-        <span class="avatar" aria-hidden="true">{{ initiales || 'ET' }}</span>
+        <span class="avatar">{{ initiales }}</span>
       </header>
 
       <slot />
 
-      <dialog ref="fenetre" aria-label="Notifications">
+      <dialog ref="fenetre">
         <button class="croix" aria-label="Fermer" @click="fenetre.close()">✕</button>
         <h2>Notifications</h2>
-        <p>{{ nonLues.length }} séance(s) à pointer</p>
-        <button
-          v-if="nonLues.length"
-          class="btn"
-          @click="marquer(seancesOuvertes.map((s) => s.id))"
-        >
+        <p>{{ nonLues.length }} notification(s) non lue(s)</p>
+        <button v-if="nonLues.length" @click="marquer(seancesOuvertes.map((s) => s.id))">
           Tout marquer comme lu
         </button>
         <div
@@ -190,12 +164,11 @@ async function deconnexion() {
           :class="{ lue: s.statut_presence || lues.includes(s.id) }"
         >
           <div>
-            <strong>{{ s.statut_presence ? 'Présence déjà enregistrée' : 'Séance ouverte' }}</strong>
+            <strong>{{ s.statut_presence ? 'Présence enregistrée' : 'Une séance est ouverte' }}</strong>
             <small>{{ s.module }} · {{ s.nom }}</small>
           </div>
           <button
             v-if="!s.statut_presence"
-            class="plein"
             @click="
               () => {
                 fenetre.close()
@@ -206,7 +179,7 @@ async function deconnexion() {
             Pointer
           </button>
         </div>
-        <p v-if="!seancesOuvertes.length" class="vide">Aucune séance ouverte pour votre groupe.</p>
+        <p v-if="!seancesOuvertes.length">Aucune notification.</p>
       </dialog>
     </div>
   </div>

@@ -2,7 +2,6 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import EtudiantLayout from './EtudiantLayout.vue'
-import i from './icones.js'
 
 defineOptions({ name: 'HistoriqueEtudiant' })
 
@@ -12,55 +11,25 @@ const erreur = ref('')
 const modules = ref([])
 const historique = ref([])
 const resume = ref({ total: 0, presents: 0, retards: 0, absences: 0, taux: null })
-
 const moduleFiltre = ref('')
 const statutFiltre = ref('tous')
 
-const onglets = [
-  ['tous', 'Tous'],
-  ['present', 'Présent'],
-  ['retard', 'En retard'],
-  ['absent', 'Absent'],
-]
-
-const libelleStatut = {
-  present: 'Présent',
-  retard: 'En retard',
-  absent: 'Absent',
-}
-
-const libelleOrigine = {
-  qr: 'QR code',
-  code_court: 'Code court',
-  manuel: 'Manuelle',
-}
-
-const libelleJustif = {
-  en_attente: 'En attente',
-  acceptee: 'Acceptée',
-  refusee: 'Refusée',
-}
+const onglets = { tous: 'Tous', present: 'Présent', retard: 'En retard', absent: 'Absent' }
+const libelleStatut = { present: 'Présent', retard: 'En retard', absent: 'Absent' }
+const libelleOrigine = { qr: 'QR code', code_court: 'Code court', manuel: 'Manuelle' }
+const libelleJustif = { en_attente: 'En attente', acceptee: 'Acceptée', refusee: 'Refusée' }
 
 const cartes = computed(() => [
-  ['rapports', resume.value.taux === null ? '—' : `${resume.value.taux} %`, 'Taux global', 'c1'],
-  ['checkCircle', resume.value.presents, 'Présences', 'c2'],
-  ['horloge', resume.value.retards, 'Retards', 'c3'],
-  ['xCircle', resume.value.absences, 'Absences', 'c4'],
+  [resume.value.taux === null ? '—' : resume.value.taux + ' %', 'Taux de présence', 'c1'],
+  [resume.value.presents, 'Présences', 'c2'],
+  [resume.value.retards, 'Retards', 'c3'],
+  [resume.value.absences, 'Absences', 'c4'],
 ])
 
-function formaterDate(iso) {
-  if (!iso) return '—'
-  return new Date(iso).toLocaleDateString('fr-FR', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  })
-}
-
-function formaterHeure(iso) {
-  if (!iso) return '—'
-  return new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-}
+const formaterDate = (iso) =>
+  iso ? new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'
+const formaterHeure = (iso) =>
+  iso ? new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '—'
 
 async function charger() {
   chargement.value = true
@@ -73,7 +42,7 @@ async function charger() {
     const r = await fetch(`/api/etudiant/historique${qs}`, { credentials: 'include' })
     const data = await r.json().catch(() => ({}))
     if (!r.ok) {
-      erreur.value = data.message || 'Impossible de charger votre historique.'
+      erreur.value = data.message || 'Impossible de charger l’historique.'
       return
     }
     modules.value = data.modules ?? []
@@ -93,65 +62,48 @@ watch([moduleFiltre, statutFiltre], charger)
 <template>
   <EtudiantLayout titre="Historique">
     <main>
-      <p v-if="erreur" class="message erreur" role="alert">{{ erreur }}</p>
+      <section class="bloc">
+        <div class="tete">
+          <div>
+            <h2>Historique des présences</h2>
+            <p>Consultation personnelle en lecture seule de vos séances.</p>
+          </div>
+          <button class="plein" @click="router.push('/etudiant/justifications')">Mes justifications</button>
+        </div>
+        <div class="filtres">
+          <select v-model="moduleFiltre" aria-label="Module">
+            <option value="">Tous les modules</option>
+            <option v-for="m in modules" :key="m.id" :value="String(m.id)">{{ m.nom }}</option>
+          </select>
+        </div>
+        <p v-if="chargement" role="status">Chargement…</p>
+        <p v-if="erreur" class="alerte" role="alert">{{ erreur }}</p>
+      </section>
 
-      <section class="cartes" aria-label="Résumé de l'historique">
-        <article v-for="[icone, valeur, texte, c] in cartes" :key="texte" :class="c">
-          <span><svg viewBox="0 0 24 24"><path :d="i[icone]" /></svg></span>
+      <section class="cartes">
+        <article v-for="[valeur, texte, c] in cartes" :key="texte" :class="c">
           <strong>{{ valeur }}</strong>{{ texte }}
         </article>
       </section>
 
       <section class="bloc">
-        <div class="tete">
-          <div>
-            <h2>Mes présences et absences</h2>
-            <p style="margin: 0.2rem 0 0; font-size: 0.82rem; color: #6b6285">
-              Consultation personnelle et en lecture seule de vos séances.
-            </p>
-          </div>
-          <button class="plein" @click="router.push('/etudiant/justifications')">
-            <svg viewBox="0 0 24 24"><path :d="i.fichier" /></svg>
-            Mes justifications
-          </button>
-        </div>
-
-        <div class="filtres" style="margin-top: 1rem">
-          <label for="filtre-module" style="display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.8rem; font-weight: 600">
-            Filtrer par module
-            <select id="filtre-module" v-model="moduleFiltre">
-              <option value="">Tous les modules</option>
-              <option v-for="m in modules" :key="m.id" :value="String(m.id)">
-                {{ m.nom }} ({{ m.code }})
-              </option>
-            </select>
-          </label>
-        </div>
-
-        <div class="onglets" role="tablist" aria-label="Filtrer par statut">
+        <div class="onglets">
           <button
-            v-for="[val, label] in onglets"
-            :key="val"
-            role="tab"
-            :aria-selected="statutFiltre === val"
-            :class="{ actif: statutFiltre === val }"
-            @click="statutFiltre = val"
+            v-for="(texte, cle) in onglets"
+            :key="cle"
+            :class="{ plein: statutFiltre === cle }"
+            :aria-pressed="statutFiltre === cle"
+            @click="statutFiltre = cle"
           >
-            {{ label }}
+            {{ texte }}
           </button>
         </div>
-
-        <p v-if="chargement" class="vide">Chargement de l’historique…</p>
-        <p v-else-if="!historique.length" class="vide">
-          Aucune séance ne correspond à vos critères.
-        </p>
-
-        <div v-else class="defile">
+        <div class="defile">
           <table>
             <thead>
               <tr>
                 <th>Date</th>
-                <th>Module & séance</th>
+                <th>Module</th>
                 <th>Horaire</th>
                 <th>Pointage</th>
                 <th>Statut</th>
@@ -159,57 +111,54 @@ watch([moduleFiltre, statutFiltre], charger)
               </tr>
             </thead>
             <tbody>
-              <tr v-for="ligne in historique" :key="ligne.idSession">
-                <td>{{ formaterDate(ligne.debut) }}</td>
+              <tr v-for="l in historique" :key="l.idSession">
+                <td>{{ formaterDate(l.debut) }}</td>
                 <td>
-                  <strong>{{ ligne.module }}</strong>
-                  <div style="font-size: 0.78rem; color: #6b6285">
-                    {{ ligne.nomSession }} · {{ ligne.enseignant }}
-                  </div>
+                  <strong>{{ l.module }}</strong><br />
+                  <small>{{ l.nomSession }} · {{ l.enseignant }}</small>
                 </td>
-                <td>{{ formaterHeure(ligne.debut) }} – {{ formaterHeure(ligne.fin) }}</td>
+                <td>{{ formaterHeure(l.debut) }} – {{ formaterHeure(l.fin) }}</td>
                 <td>
-                  <template v-if="ligne.heurePointage">
-                    {{ formaterHeure(ligne.heurePointage) }}
-                    <div style="font-size: 0.74rem; color: #6b6285">
-                      {{ libelleOrigine[ligne.origine] ?? ligne.origine }}
-                    </div>
+                  <template v-if="l.heurePointage">
+                    {{ formaterHeure(l.heurePointage) }}<br />
+                    <small>{{ libelleOrigine[l.origine] ?? l.origine }}</small>
                   </template>
-                  <span v-else style="color: #6b6285">—</span>
+                  <span v-else>—</span>
                 </td>
                 <td>
-                  <span class="badge-etat" :class="ligne.statut">
-                    ● {{ libelleStatut[ligne.statut] ?? ligne.statut }}
+                  <span
+                    class="etat"
+                    :class="{ non: l.statut === 'absent', attente: l.statut === 'retard' }"
+                  >
+                    ● {{ libelleStatut[l.statut] ?? l.statut }}
                   </span>
                 </td>
                 <td>
                   <span
-                    v-if="ligne.justification"
-                    class="badge-etat"
-                    :class="ligne.justification.statut"
-                    :title="ligne.justification.commentaire || ''"
+                    v-if="l.justification"
+                    class="etat"
+                    :class="{
+                      non: l.justification.statut === 'refusee',
+                      attente: l.justification.statut === 'en_attente',
+                    }"
+                    :title="l.justification.commentaire || ''"
                   >
-                    ● {{ libelleJustif[ligne.justification.statut] ?? ligne.justification.statut }}
+                    ● {{ libelleJustif[l.justification.statut] ?? l.justification.statut }}
                   </span>
                   <button
-                    v-else-if="ligne.statut === 'absent'"
+                    v-else-if="l.statut === 'absent'"
                     class="btn"
-                    style="padding: 0.35rem 0.65rem; font-size: 0.76rem"
-                    @click="
-                      router.push({
-                        path: '/etudiant/justifications',
-                        query: { seance: ligne.idSession },
-                      })
-                    "
+                    @click="router.push({ path: '/etudiant/justifications', query: { seance: l.idSession } })"
                   >
                     Justifier
                   </button>
-                  <span v-else style="color: #6b6285">—</span>
+                  <span v-else>—</span>
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
+        <p v-if="!chargement && !historique.length">Aucune séance pour ces filtres.</p>
       </section>
     </main>
   </EtudiantLayout>
