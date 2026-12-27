@@ -12,14 +12,14 @@ const id = (v) => {
 
 export const lister = h(async (req, res) => {
   const [m, e] = await Promise.all([
-    pool.query(`SELECT m.id, m.code, m.intitule,
-      (SELECT MIN(enseignant_id) FROM enseignant_modules WHERE module_id = m.id) AS enseignant_id,
-      ARRAY(SELECT DISTINCT g.nom FROM seances s JOIN groupes g ON g.id = s.groupe_id WHERE s.module_id = m.id) AS groupes,
-      (SELECT COUNT(*)::int FROM presences p JOIN seances s ON s.id = p.seance_id WHERE s.module_id = m.id) AS presences,
-      (SELECT COUNT(*)::int FROM seances s JOIN utilisateurs u ON u.groupe_id = s.groupe_id AND u.actif AND u.role = 'etudiant'
-        WHERE s.module_id = m.id AND s.statut <> 'brouillon') AS attendus
-      FROM modules m WHERE m.actif ORDER BY m.id`),
-    pool.query("SELECT id, nom FROM utilisateurs WHERE role = 'enseignant' AND actif ORDER BY nom"),
+    pool.query(`SELECT m.id_module AS id, m.code_module AS code, m.nom_module AS intitule,
+      (SELECT MIN(id_enseignant) FROM enseignant_modules WHERE id_module = m.id_module) AS enseignant_id,
+      ARRAY(SELECT DISTINCT g.nom_groupe FROM seances s JOIN groupes g ON g.id_groupe = s.id_groupe WHERE s.id_module = m.id_module) AS groupes,
+      (SELECT COUNT(*)::int FROM presences p JOIN seances s ON s.id_session = p.id_session WHERE s.id_module = m.id_module) AS presences,
+      (SELECT COUNT(*)::int FROM seances s JOIN utilisateurs u ON u.id_groupe = s.id_groupe AND u.est_actif AND u.role = 'etudiant'
+        WHERE s.id_module = m.id_module AND s.statut <> 'brouillon') AS attendus
+      FROM modules m WHERE m.est_actif ORDER BY m.id_module`),
+    pool.query("SELECT id_utilisateur AS id, nom FROM utilisateurs WHERE role = 'enseignant' AND est_actif ORDER BY nom"),
   ])
   res.json({ modules: m.rows, enseignants: e.rows })
 })
@@ -32,15 +32,15 @@ export const enregistrer = h(async (req, res) => {
   try {
     await client.query('BEGIN')
     const r = req.params.id
-      ? await client.query('UPDATE modules SET intitule=$1 WHERE id=$2 AND actif RETURNING id',
+      ? await client.query('UPDATE modules SET nom_module=$1 WHERE id_module=$2 AND est_actif RETURNING id_module AS id',
         [intitule, id(req.params.id)])
-      : await client.query('INSERT INTO modules (intitule) VALUES ($1) RETURNING id', [intitule])
+      : await client.query('INSERT INTO modules (nom_module) VALUES ($1) RETURNING id_module AS id', [intitule])
     if (!r.rows[0]) throw refus('Module introuvable')
     const moduleId = r.rows[0].id
-    await client.query('DELETE FROM enseignant_modules WHERE module_id=$1', [moduleId])
+    await client.query('DELETE FROM enseignant_modules WHERE id_module=$1', [moduleId])
     if (enseignant) {
-      const a = await client.query(`INSERT INTO enseignant_modules (enseignant_id, module_id)
-        SELECT id, $2 FROM utilisateurs WHERE id=$1 AND role='enseignant' AND actif`, [enseignant, moduleId])
+      const a = await client.query(`INSERT INTO enseignant_modules (id_enseignant, id_module)
+        SELECT id_utilisateur, $2 FROM utilisateurs WHERE id_utilisateur=$1 AND role='enseignant' AND est_actif`, [enseignant, moduleId])
       if (!a.rowCount) throw refus('Enseignant invalide')
     }
     await client.query('COMMIT')
@@ -55,6 +55,6 @@ export const enregistrer = h(async (req, res) => {
 
 // désactivation : l'historique des séances est conservé
 export const supprimer = h(async (req, res) => {
-  await pool.query('UPDATE modules SET actif = FALSE WHERE id = $1', [id(req.params.id)])
+  await pool.query('UPDATE modules SET est_actif = FALSE WHERE id_module = $1', [id(req.params.id)])
   res.json({})
 })

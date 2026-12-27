@@ -12,12 +12,12 @@ const id = (v) => {
 
 export const lister = h(async (req, res) => {
   const [g, e] = await Promise.all([
-    pool.query(`SELECT g.id, g.code, g.nom,
-      (SELECT COUNT(*)::int FROM presences p JOIN seances s ON s.id = p.seance_id WHERE s.groupe_id = g.id) AS presences,
-      (SELECT COUNT(*)::int FROM seances s JOIN utilisateurs u ON u.groupe_id = s.groupe_id AND u.actif AND u.role = 'etudiant'
-        WHERE s.groupe_id = g.id AND s.statut <> 'brouillon') AS attendus
-      FROM groupes g WHERE g.actif ORDER BY g.id`),
-    pool.query("SELECT id, nom, email, groupe_id FROM utilisateurs WHERE role = 'etudiant' AND actif ORDER BY nom"),
+    pool.query(`SELECT g.id_groupe AS id, g.code_groupe AS code, g.nom_groupe AS nom,
+      (SELECT COUNT(*)::int FROM presences p JOIN seances s ON s.id_session = p.id_session WHERE s.id_groupe = g.id_groupe) AS presences,
+      (SELECT COUNT(*)::int FROM seances s JOIN utilisateurs u ON u.id_groupe = s.id_groupe AND u.est_actif AND u.role = 'etudiant'
+        WHERE s.id_groupe = g.id_groupe AND s.statut <> 'brouillon') AS attendus
+      FROM groupes g WHERE g.est_actif ORDER BY g.id_groupe`),
+    pool.query("SELECT id_utilisateur AS id, nom, email, id_groupe AS groupe_id FROM utilisateurs WHERE role = 'etudiant' AND est_actif ORDER BY nom"),
   ])
   res.json({ groupes: g.rows, etudiants: e.rows })
 })
@@ -30,10 +30,10 @@ export const enregistrer = h(async (req, res) => {
   try {
     await client.query('BEGIN')
     const r = req.params.id
-      ? await client.query('UPDATE groupes SET nom=$1 WHERE id=$2 AND actif RETURNING id', [nom, id(req.params.id)])
-      : await client.query('INSERT INTO groupes (nom) VALUES ($1) RETURNING id', [nom])
+      ? await client.query('UPDATE groupes SET nom_groupe=$1 WHERE id_groupe=$2 AND est_actif RETURNING id_groupe AS id', [nom, id(req.params.id)])
+      : await client.query('INSERT INTO groupes (nom_groupe) VALUES ($1) RETURNING id_groupe AS id', [nom])
     if (!r.rows[0]) throw refus('Groupe introuvable')
-    await client.query("UPDATE utilisateurs SET groupe_id=$1 WHERE id = ANY($2::bigint[]) AND role='etudiant' AND actif",
+    await client.query("UPDATE utilisateurs SET id_groupe=$1 WHERE id_utilisateur = ANY($2::bigint[]) AND role='etudiant' AND est_actif",
       [r.rows[0].id, membres])
     await client.query('COMMIT')
     res.json({})

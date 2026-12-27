@@ -10,12 +10,18 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(cors());
+app.use(
+  cors({
+    origin: "http://localhost:5173",
+    credentials: true,
+  }),
+);
 brancherAuth(app); // ajoute le login (et la lecture du JSON)
 
 // Enregistrement des routes
 app.use("/api/health", healthRoutes);
 app.use("/api/admin", adminRoutes);
+
 // Démarrage du serveur
 app.listen(PORT, () => {
   console.log(`Serveur démarré sur http://localhost:${PORT}`);
