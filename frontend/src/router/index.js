@@ -4,6 +4,7 @@ const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     { path: '/prof/seance', component: () => import('@/views/SeanceProfesseur.vue') },
+    { path: '/prof/qr/:id', component: () => import('@/views/SeanceQR.vue') },
   ],
 })
 
