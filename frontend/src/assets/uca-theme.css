@@ -1,0 +1,237 @@
+/* ==========================================================================
+   PresenceQR — Design System inspired by Université Cadi Ayyad (uca.ma)
+   Palette: Terracotta (#C67037), Burnt Sienna (#a54f25), Espresso (#2B1E16),
+            Charcoal (#222020), Editorial Alabaster (#f5f4f2), Pure White (#fff)
+   Typography: Playfair Display (Butler-inspired serif), Inter, Almarai (AR)
+   ========================================================================== */
+
+:root {
+  --uca-primary: #c67037;
+  --uca-primary-dark: #a54f25;
+  --uca-primary-hover: #b15c26;
+  --uca-primary-soft: #fdf4ee;
+  --uca-primary-border: #edd6c6;
+  --uca-espresso: #2b1e16;
+  --uca-charcoal: #222020;
+  --uca-heading: #262626;
+  --uca-text: #333333;
+  --uca-muted: #666360;
+  --uca-subtle: #8a8682;
+  --uca-bg: #f5f4f2;
+  --uca-bg-alt: #efede9;
+  --uca-surface: #ffffff;
+  --uca-border: #dedad4;
+  --uca-border-light: #ece9e4;
+
+  --uca-success: #166534;
+  --uca-success-bg: #ebf7ef;
+  --uca-success-border: #b8dfc6;
+  --uca-warning: #9a5208;
+  --uca-warning-bg: #fef5e7;
+  --uca-warning-border: #f3d29c;
+  --uca-danger: #9e2a2b;
+  --uca-danger-bg: #fdecec;
+  --uca-danger-border: #f1c0c0;
+
+  --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-ar: 'Almarai', 'Segoe UI', system-ui, sans-serif;
+
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --shadow-sm: 0 2px 10px rgba(34, 32, 32, 0.05);
+  --shadow-md: 0 10px 30px rgba(34, 32, 32, 0.08);
+  --shadow-lg: 0 22px 55px rgba(34, 32, 32, 0.16);
+  --shadow-badge: 0 6px 24px rgba(0, 0, 0, 0.12);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  font-size: 16px;
+}
+
+body {
+  margin: 0;
+  background: var(--uca-bg);
+  color: var(--uca-text);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+html[lang='ar'] body {
+  font-family: var(--font-ar);
+}
+
+html[lang='ar'] .uca-serif,
+html[lang='ar'] h1,
+html[lang='ar'] h2,
+html[lang='ar'] h3 {
+  font-family: var(--font-ar);
+  letter-spacing: 0 !important;
+}
+
+#app {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  display: block;
+}
+
+a {
+  color: inherit;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+.uca-serif {
+  font-family: var(--font-display);
+}
+
+/* Signature Moroccan Zellige geometric subtle pattern */
+.uca-zellige-light {
+  background-color: #ffffff;
+  background-image: url("data:image/svg+xml,%3Csvg width='72' height='72' viewBox='0 0 72 72' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23c67037' stroke-opacity='0.09' stroke-width='1'%3E%3Cpath d='M36 4L44 28L68 36L44 44L36 68L28 44L4 36L28 28Z'/%3E%3Cpath d='M16 16L56 16L56 56L16 56Z'/%3E%3Ccircle cx='36' cy='36' r='10'/%3E%3Cpath d='M0 0L16 16M72 0L56 16M72 72L56 56M0 72L16 56'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.uca-zellige-dark {
+  background-color: var(--uca-primary-dark);
+  background-image: url("data:image/svg+xml,%3Csvg width='72' height='72' viewBox='0 0 72 72' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.11' stroke-width='1'%3E%3Cpath d='M36 4L44 28L68 36L44 44L36 68L28 44L4 36L28 28Z'/%3E%3Cpath d='M16 16L56 16L56 56L16 56Z'/%3E%3Ccircle cx='36' cy='36' r='10'/%3E%3Cpath d='M0 0L16 16M72 0L56 16M72 72L56 56M0 72L16 56'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.uca-zellige-charcoal {
+  background-color: var(--uca-charcoal);
+  background-image: url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23c67037' stroke-opacity='0.09' stroke-width='0.9'%3E%3Cpath d='M40 6L49 31L74 40L49 49L40 74L31 49L6 40L31 31Z'/%3E%3Ccircle cx='40' cy='40' r='14'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Signature UCA editorial accent rule */
+.uca-bar {
+  display: block;
+  width: 3.5rem;
+  height: 4px;
+  background: var(--uca-primary);
+  margin: 0.75rem 0 0;
+}
+
+.uca-bar-center {
+  margin-inline: auto;
+}
+
+/* Signature UCA button with espresso dual-wipe hover */
+.uca-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 0.8rem 1.45rem;
+  border: 1px solid var(--uca-primary);
+  border-radius: var(--radius-xs);
+  background: var(--uca-primary);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.88rem;
+  letter-spacing: 0.03em;
+  text-decoration: none;
+  cursor: pointer;
+  overflow: hidden;
+  z-index: 1;
+  transition:
+    color 0.28s ease,
+    border-color 0.28s ease,
+    transform 0.22s ease,
+    box-shadow 0.28s ease;
+}
+
+.uca-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--uca-espresso);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: -1;
+}
+
+html[dir='rtl'] .uca-btn::before {
+  transform-origin: right center;
+}
+
+.uca-btn:hover:not(:disabled)::before {
+  transform: scaleX(1);
+}
+
+.uca-btn:hover:not(:disabled) {
+  border-color: var(--uca-espresso);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(43, 30, 22, 0.22);
+}
+
+.uca-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.uca-btn-outline {
+  background: transparent;
+  color: var(--uca-heading);
+  border-color: var(--uca-border);
+}
+
+.uca-btn-outline::before {
+  background: var(--uca-primary);
+}
+
+.uca-btn-outline:hover:not(:disabled) {
+  color: #fff;
+  border-color: var(--uca-primary);
+}
+
+.uca-btn-white {
+  background: #fff;
+  color: var(--uca-espresso);
+  border-color: #fff;
+}
+
+.uca-btn-white::before {
+  background: var(--uca-primary);
+}
+
+.uca-btn-white:hover:not(:disabled) {
+  color: #fff;
+  border-color: var(--uca-primary);
+}
+
+.uca-btn:focus-visible,
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--uca-primary);
+  outline-offset: 2px;
+}
+
+/* Custom warm scrollbar */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #c8b8ab transparent;
+}

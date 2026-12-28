@@ -3,9 +3,9 @@ import crypto from "node:crypto";
 import pool from "../config/database.js";
 
 const router = Router();
-const DUREE_QR = 30_000;
-// À adapter aux valeurs exactes acceptées par la colonne "statut"
-const STATUT = { PLANIFIEE: "PLANIFIEE", OUVERTE: "OUVERTE", CLOTUREE: "CLOTUREE" };
+const DUREE_QR = 120_000;
+// Valeurs exactes acceptées par la contrainte chk_seances_statut de 001_init.sql
+const STATUT = { PLANIFIEE: "brouillon", OUVERTE: "ouverte", CLOTUREE: "cloturee" };
 
 // La base ne garde que les empreintes : le jeton en clair reste en mémoire du serveur
 const secrets = new Map();

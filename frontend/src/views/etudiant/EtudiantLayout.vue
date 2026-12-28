@@ -1,12 +1,18 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import { useI18nStore } from '@/stores/i18n'
+import LangSwitcher from '@/components/LangSwitcher.vue'
+import UcaFooter from '@/components/UcaFooter.vue'
 import i from './icones.js'
 import './etudiant.css'
 
 defineProps({ titre: { type: String, required: true } })
 
 const router = useRouter()
+const route = useRoute()
+const i18n = useI18nStore()
+
 const profil = ref(null)
 const seancesOuvertes = ref([])
 const lues = ref(lireLues())
@@ -14,20 +20,18 @@ const fenetre = ref(null)
 const menuOuvert = ref(false)
 let minuterie
 
-const liens = {
-  'Tableau de bord': '/etudiant',
-  'Pointer une séance': '/etudiant/scanner',
-  Historique: '/etudiant/historique',
-  Justifications: '/etudiant/justifications',
-  'Mon profil': '/etudiant/profil',
+const menuItems = computed(() => [
+  { icon: 'bord', label: i18n.t.nav.dashboard, path: '/etudiant' },
+  { icon: 'scan', label: i18n.t.nav.scan, path: '/etudiant/scanner', alt: '/pointage' },
+  { icon: 'historique', label: i18n.t.nav.history, path: '/etudiant/historique' },
+  { icon: 'fichier', label: i18n.t.nav.justifications, path: '/etudiant/justifications' },
+  { icon: 'user', label: i18n.t.nav.profile, path: '/etudiant/profil' },
+])
+
+function isActive(item) {
+  if (item.path === '/etudiant') return route.path === '/etudiant'
+  return route.path.startsWith(item.path) || (item.alt && route.path.startsWith(item.alt))
 }
-const menu = [
-  ['bord', 'Tableau de bord'],
-  ['scan', 'Pointer une séance'],
-  ['historique', 'Historique'],
-  ['fichier', 'Justifications'],
-  ['user', 'Mon profil'],
-]
 
 function lireLues() {
   try {
@@ -41,7 +45,7 @@ function marquer(ids) {
   try {
     localStorage.setItem('etudiant-notifications-lues', JSON.stringify(lues.value))
   } catch {
-    // stockage indisponible : l'état reste en mémoire
+    // ignore storage errors
   }
 }
 
@@ -59,15 +63,17 @@ const initiales = computed(() =>
     .slice(0, 2)
     .toUpperCase(),
 )
-const aujourdhui = new Date().toLocaleDateString('fr-FR', {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-})
+const aujourdhui = computed(() =>
+  new Date().toLocaleDateString(i18n.locale, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }),
+)
 
-function aller(texte) {
+function aller(path) {
   menuOuvert.value = false
-  router.push(liens[texte])
+  router.push(path)
 }
 async function actualiser() {
   const r = await fetch('/api/etudiant/tableau-de-bord', { credentials: 'include' }).catch(
@@ -101,26 +107,42 @@ async function deconnexion() {
     <div v-if="menuOuvert" class="voile" @click="menuOuvert = false"></div>
     <aside id="navigation" :class="{ ouvert: menuOuvert }">
       <div class="titre-nav">
-        <strong>Navigation</strong>
-        <button aria-label="Fermer le menu" @click="menuOuvert = false">✕</button>
+        <strong>{{ i18n.t.nav.navigation }}</strong>
+        <button :aria-label="i18n.t.nav.closeMenu" @click="menuOuvert = false">✕</button>
       </div>
-      <p class="logo">
-        <span><svg viewBox="0 0 24 24"><path :d="i.qr" /></svg></span>Présence<b>QR</b>
-      </p>
-      <div class="espace"><small>ESPACE ÉTUDIANT</small><strong>{{ groupeNom }}</strong></div>
+
+      <RouterLink to="/etudiant" class="brand-box">
+        <img src="/uca/logo-dark.webp" alt="Université Cadi Ayyad" />
+        <span class="brand-meta">
+          <strong>{{ i18n.t.brand.name }}</strong>
+          <small>{{ i18n.t.brand.school }}</small>
+        </span>
+      </RouterLink>
+
+      <div class="espace">
+        <small>{{ i18n.t.student.spaceLabel }}</small>
+        <strong>{{ groupeNom || i18n.t.brand.uni }}</strong>
+      </div>
+
       <nav>
         <button
-          v-for="[icone, texte] in menu"
-          :key="texte"
-          :class="{ actif: texte === titre }"
-          @click="aller(texte)"
+          v-for="item in menuItems"
+          :key="item.path"
+          :class="{ actif: isActive(item) }"
+          @click="aller(item.path)"
         >
-          <svg viewBox="0 0 24 24"><path :d="i[icone]" /></svg>{{ texte }}
+          <svg viewBox="0 0 24 24"><path :d="i[item.icon]" /></svg>
+          {{ item.label }}
         </button>
       </nav>
-      <div class="moi"><span class="avatar">{{ initiales }}</span>{{ nom }}</div>
+
+      <div class="moi">
+        <span class="avatar">{{ initiales || 'ET' }}</span>
+        <span>{{ nom }}</span>
+      </div>
       <button class="sortie" @click="deconnexion">
-        <svg viewBox="0 0 24 24"><path :d="i.sortie" /></svg>Déconnexion
+        <svg viewBox="0 0 24 24"><path :d="i.sortie" /></svg>
+        {{ i18n.t.nav.logout }}
       </button>
     </aside>
 
@@ -128,34 +150,40 @@ async function deconnexion() {
       <header>
         <button
           class="burger"
-          aria-label="Ouvrir le menu"
+          :aria-label="i18n.t.nav.openMenu"
           aria-controls="navigation"
           :aria-expanded="menuOuvert"
           @click="menuOuvert = true"
         >
           ☰
         </button>
-        <strong>{{ titre }}</strong>
+        <div class="header-title">
+          <small>{{ i18n.t.brand.uni }}</small>
+          <strong>{{ titre }}</strong>
+        </div>
         <span class="date">{{ aujourdhui }}</span>
+        <LangSwitcher variant="light" />
         <button
           class="cloche"
-          :aria-label="`Notifications, ${nonLues.length} non lue(s)`"
+          :aria-label="`${i18n.t.nav.notifications}, ${nonLues.length}`"
           @click="fenetre.showModal()"
         >
           <svg viewBox="0 0 24 24"><path :d="i.cloche" /></svg>
           <span v-if="nonLues.length" class="pastille-notif"></span>
         </button>
-        <span class="avatar">{{ initiales }}</span>
+        <span class="avatar">{{ initiales || 'ET' }}</span>
       </header>
 
       <slot />
 
+      <UcaFooter compact />
+
       <dialog ref="fenetre">
-        <button class="croix" aria-label="Fermer" @click="fenetre.close()">✕</button>
-        <h2>Notifications</h2>
-        <p>{{ nonLues.length }} notification(s) non lue(s)</p>
+        <button class="croix" :aria-label="i18n.t.login.close" @click="fenetre.close()">✕</button>
+        <h2>{{ i18n.t.nav.notifications }}</h2>
+        <p>{{ i18n.t.nav.unreadCount(nonLues.length) }}</p>
         <button v-if="nonLues.length" @click="marquer(seancesOuvertes.map((s) => s.id))">
-          Tout marquer comme lu
+          {{ i18n.t.nav.markAllRead }}
         </button>
         <div
           v-for="s in seancesOuvertes"
@@ -164,11 +192,12 @@ async function deconnexion() {
           :class="{ lue: s.statut_presence || lues.includes(s.id) }"
         >
           <div>
-            <strong>{{ s.statut_presence ? 'Présence enregistrée' : 'Une séance est ouverte' }}</strong>
+            <strong>{{ s.statut_presence ? i18n.t.nav.recordedTitle : i18n.t.nav.openTitle }}</strong>
             <small>{{ s.module }} · {{ s.nom }}</small>
           </div>
           <button
             v-if="!s.statut_presence"
+            class="plein"
             @click="
               () => {
                 fenetre.close()
@@ -176,10 +205,10 @@ async function deconnexion() {
               }
             "
           >
-            Pointer
+            {{ i18n.t.nav.markBtn }}
           </button>
         </div>
-        <p v-if="!seancesOuvertes.length">Aucune notification.</p>
+        <p v-if="!seancesOuvertes.length">{{ i18n.t.nav.noNotifications }}</p>
       </dialog>
     </div>
   </div>

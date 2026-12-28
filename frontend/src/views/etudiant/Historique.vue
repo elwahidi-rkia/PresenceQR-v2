@@ -1,11 +1,13 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18nStore } from '@/stores/i18n'
 import EtudiantLayout from './EtudiantLayout.vue'
 
 defineOptions({ name: 'HistoriqueEtudiant' })
 
 const router = useRouter()
+const i18n = useI18nStore()
 const chargement = ref(true)
 const erreur = ref('')
 const modules = ref([])
@@ -14,22 +16,25 @@ const resume = ref({ total: 0, presents: 0, retards: 0, absences: 0, taux: null 
 const moduleFiltre = ref('')
 const statutFiltre = ref('tous')
 
-const onglets = { tous: 'Tous', present: 'Présent', retard: 'En retard', absent: 'Absent' }
-const libelleStatut = { present: 'Présent', retard: 'En retard', absent: 'Absent' }
-const libelleOrigine = { qr: 'QR code', code_court: 'Code court', manuel: 'Manuelle' }
-const libelleJustif = { en_attente: 'En attente', acceptee: 'Acceptée', refusee: 'Refusée' }
-
 const cartes = computed(() => [
-  [resume.value.taux === null ? '—' : resume.value.taux + ' %', 'Taux de présence', 'c1'],
-  [resume.value.presents, 'Présences', 'c2'],
-  [resume.value.retards, 'Retards', 'c3'],
-  [resume.value.absences, 'Absences', 'c4'],
+  [resume.value.taux === null ? '—' : resume.value.taux + ' %', i18n.t.history.rate, 'c1'],
+  [resume.value.presents, i18n.t.student.kpiPresents, 'c2'],
+  [resume.value.retards, i18n.t.student.kpiRetards, 'c3'],
+  [resume.value.absences, i18n.t.student.kpiAbsences, 'c4'],
 ])
 
 const formaterDate = (iso) =>
-  iso ? new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'
+  iso
+    ? new Date(iso).toLocaleDateString(i18n.locale, {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      })
+    : '—'
 const formaterHeure = (iso) =>
-  iso ? new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '—'
+  iso
+    ? new Date(iso).toLocaleTimeString(i18n.locale, { hour: '2-digit', minute: '2-digit' })
+    : '—'
 
 async function charger() {
   chargement.value = true
@@ -42,14 +47,14 @@ async function charger() {
     const r = await fetch(`/api/etudiant/historique${qs}`, { credentials: 'include' })
     const data = await r.json().catch(() => ({}))
     if (!r.ok) {
-      erreur.value = data.message || 'Impossible de charger l’historique.'
+      erreur.value = data.message || i18n.t.history.errLoad
       return
     }
     modules.value = data.modules ?? []
     resume.value = data.resume ?? { total: 0, presents: 0, retards: 0, absences: 0, taux: null }
     historique.value = data.historique ?? []
   } catch {
-    erreur.value = 'Impossible de joindre le serveur.'
+    erreur.value = i18n.t.scanner.errServer
   } finally {
     chargement.value = false
   }
@@ -60,36 +65,39 @@ watch([moduleFiltre, statutFiltre], charger)
 </script>
 
 <template>
-  <EtudiantLayout titre="Historique">
+  <EtudiantLayout :titre="i18n.t.nav.history">
     <main>
       <section class="bloc">
         <div class="tete">
           <div>
-            <h2>Historique des présences</h2>
-            <p>Consultation personnelle en lecture seule de vos séances.</p>
+            <h2>{{ i18n.t.history.title }}</h2>
+            <p>{{ i18n.t.history.sub }}</p>
           </div>
-          <button class="plein" @click="router.push('/etudiant/justifications')">Mes justifications</button>
+          <button class="plein" @click="router.push('/etudiant/justifications')">
+            {{ i18n.t.history.myJustifs }}
+          </button>
         </div>
         <div class="filtres">
-          <select v-model="moduleFiltre" aria-label="Module">
-            <option value="">Tous les modules</option>
+          <select v-model="moduleFiltre" :aria-label="i18n.t.history.colModule">
+            <option value="">{{ i18n.t.history.allModules }}</option>
             <option v-for="m in modules" :key="m.id" :value="String(m.id)">{{ m.nom }}</option>
           </select>
         </div>
-        <p v-if="chargement" role="status">Chargement…</p>
+        <p v-if="chargement" role="status">{{ i18n.t.history.loading }}</p>
         <p v-if="erreur" class="alerte" role="alert">{{ erreur }}</p>
       </section>
 
       <section class="cartes">
-        <article v-for="[valeur, texte, c] in cartes" :key="texte" :class="c">
-          <strong>{{ valeur }}</strong>{{ texte }}
+        <article v-for="[valeur, texte, c] in cartes" :key="c" class="kpi" :class="c">
+          <strong>{{ valeur }}</strong>
+          <span>{{ texte }}</span>
         </article>
       </section>
 
       <section class="bloc">
         <div class="onglets">
           <button
-            v-for="(texte, cle) in onglets"
+            v-for="(texte, cle) in i18n.t.history.tabs"
             :key="cle"
             :class="{ plein: statutFiltre === cle }"
             :aria-pressed="statutFiltre === cle"
@@ -102,12 +110,12 @@ watch([moduleFiltre, statutFiltre], charger)
           <table>
             <thead>
               <tr>
-                <th>Date</th>
-                <th>Module</th>
-                <th>Horaire</th>
-                <th>Pointage</th>
-                <th>Statut</th>
-                <th>Justification</th>
+                <th>{{ i18n.t.history.colDate }}</th>
+                <th>{{ i18n.t.history.colModule }}</th>
+                <th>{{ i18n.t.history.colTime }}</th>
+                <th>{{ i18n.t.history.colCheckin }}</th>
+                <th>{{ i18n.t.history.colStatus }}</th>
+                <th>{{ i18n.t.history.colJustif }}</th>
               </tr>
             </thead>
             <tbody>
@@ -121,7 +129,7 @@ watch([moduleFiltre, statutFiltre], charger)
                 <td>
                   <template v-if="l.heurePointage">
                     {{ formaterHeure(l.heurePointage) }}<br />
-                    <small>{{ libelleOrigine[l.origine] ?? l.origine }}</small>
+                    <small>{{ i18n.t.student.origin[l.origine] ?? l.origine }}</small>
                   </template>
                   <span v-else>—</span>
                 </td>
@@ -130,7 +138,7 @@ watch([moduleFiltre, statutFiltre], charger)
                     class="etat"
                     :class="{ non: l.statut === 'absent', attente: l.statut === 'retard' }"
                   >
-                    ● {{ libelleStatut[l.statut] ?? l.statut }}
+                    ● {{ i18n.t.student.status[l.statut] ?? l.statut }}
                   </span>
                 </td>
                 <td>
@@ -143,14 +151,19 @@ watch([moduleFiltre, statutFiltre], charger)
                     }"
                     :title="l.justification.commentaire || ''"
                   >
-                    ● {{ libelleJustif[l.justification.statut] ?? l.justification.statut }}
+                    ● {{ i18n.t.student.status[l.justification.statut] ?? l.justification.statut }}
                   </span>
                   <button
                     v-else-if="l.statut === 'absent'"
                     class="btn"
-                    @click="router.push({ path: '/etudiant/justifications', query: { seance: l.idSession } })"
+                    @click="
+                      router.push({
+                        path: '/etudiant/justifications',
+                        query: { seance: l.idSession },
+                      })
+                    "
                   >
-                    Justifier
+                    {{ i18n.t.history.justifyBtn }}
                   </button>
                   <span v-else>—</span>
                 </td>
@@ -158,7 +171,7 @@ watch([moduleFiltre, statutFiltre], charger)
             </tbody>
           </table>
         </div>
-        <p v-if="!chargement && !historique.length">Aucune séance pour ces filtres.</p>
+        <p v-if="!chargement && !historique.length">{{ i18n.t.history.empty }}</p>
       </section>
     </main>
   </EtudiantLayout>
