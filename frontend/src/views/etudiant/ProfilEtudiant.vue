@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import EtudiantLayout from './EtudiantLayout.vue'
-import profileBg from '@/assets/etudiant/profile-card-bg.jpg'
+import profileBg from '@/assets/etudiant/profile-card-bg.svg'
 import logoEnsa from '@/assets/etudiant/logo-ensa.png'
 import i from './icones.js'
 

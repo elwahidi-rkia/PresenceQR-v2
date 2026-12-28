@@ -22,10 +22,10 @@ const ringOffset = computed(() => {
   return ringCircumference * (1 - Math.max(0, Math.min(100, pct)) / 100)
 })
 const ringColor = computed(() => {
-  if (tauxNum.value === null) return '#94a3b8'
+  if (tauxNum.value === null) return '#c9c2bc'
   if (tauxNum.value >= 80) return '#34d399'
-  if (tauxNum.value >= 60) return '#fbbf24'
-  return '#fb7185'
+  if (tauxNum.value >= 60) return '#efa879'
+  return '#f87171'
 })
 const appreciation = computed(() => {
   if (tauxNum.value === null) return 'Aucune donnée'
@@ -51,9 +51,9 @@ const total = computed(() => {
 })
 
 const categories = [
-  ['presents', 'Présences', '#059669'],
-  ['retards', 'Retards', '#d97706'],
-  ['absences', 'Absences', '#e11d48'],
+  ['presents', 'Présences', '#166534'],
+  ['retards', 'Retards', '#c76f37'],
+  ['absences', 'Absences', '#9e2a2b'],
 ]
 
 const donutCircumference = 2 * Math.PI * 52
@@ -264,8 +264,8 @@ onMounted(async () => {
             >
               <defs>
                 <linearGradient id="etuAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#2563eb" stop-opacity="0.22" />
-                  <stop offset="100%" stop-color="#2563eb" stop-opacity="0.01" />
+                  <stop offset="0%" stop-color="#c76f37" stop-opacity="0.24" />
+                  <stop offset="100%" stop-color="#c76f37" stop-opacity="0.01" />
                 </linearGradient>
               </defs>
               <g v-for="v in [0, 25, 50, 75, 100]" :key="v">
@@ -313,7 +313,7 @@ onMounted(async () => {
             <div class="etu-donut-wrap">
               <div class="etu-donut">
                 <svg viewBox="0 0 132 132" width="146" height="146" aria-hidden="true">
-                  <circle cx="66" cy="66" r="52" fill="none" stroke="#eef2f7" stroke-width="14" />
+                  <circle cx="66" cy="66" r="52" fill="none" stroke="#efeae5" stroke-width="14" />
                   <circle
                     v-for="seg in donutSegments"
                     :key="seg.cle"

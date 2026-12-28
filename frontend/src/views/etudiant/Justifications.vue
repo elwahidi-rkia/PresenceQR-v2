@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import EtudiantLayout from './EtudiantLayout.vue'
-import emptyDocsImg from '@/assets/etudiant/empty-docs.jpg'
+import emptyDocsImg from '@/assets/etudiant/empty-docs.svg'
 import i from './icones.js'
 
 defineOptions({ name: 'JustificationsEtudiant' })
